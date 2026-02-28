@@ -132,6 +132,7 @@ Gunakan workflow: `user/default/workflows/Workflow_V1.json` (sudah disinkronkan 
 
 Catatan: default workflow sudah diset **tanpa LoRA Nuwa-BaseMesh** karena ada bug pada beberapa skenario detailer.
 Catatan tambahan: jalur **body detailer Tahap 3** di workflow default sekarang dinonaktifkan agar pipeline lebih stabil.
+Catatan tambahan 2: **FaceDetailer** dilepas dari workflow default; alur default sekarang decode → `4x-UltraSharpV2` → preview.
 
 ## Install / Update
 
