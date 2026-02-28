@@ -52,6 +52,28 @@ Nour_Comfy/
 
 ---
 
+### 1b) Nourivex Checkpoint Hub XL
+**Type name (harus sama di workflow):** `Nourivex Checkpoint Hub XL`
+
+Node checkpoint modern untuk loader model SDXL agar pemilihan checkpoint lebih aman saat node default terhapus atau tidak sengaja terganti.
+
+**Input utama**
+- `checkpoint_name` (COMBO)
+- `auto_pick_sdxl` (BOOLEAN)
+
+**Output**
+- `MODEL`
+- `CLIP`
+- `VAE`
+- `checkpoint_used` (STRING)
+- `available_checkpoints` (INT)
+
+**Tips**
+- Saat `auto_pick_sdxl = true`, node akan memprioritaskan checkpoint SDXL otomatis.
+- Gunakan output `checkpoint_used` untuk debug checkpoint aktif di workflow.
+
+---
+
 ### 2) Nourivex LoRA Stack XL
 **Type name (harus sama di workflow):** `Nourivex LoRA Stack XL`
 

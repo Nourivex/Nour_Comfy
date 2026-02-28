@@ -1,3 +1,4 @@
+from .checkpoint_hub_xl import NourivexCheckpointHubXL
 from .detailer_prompt_xl import NourivexDetailerPromptXL
 from .image_scale_total_pixels import NourivexImageScaleToTotalPixels
 from .lora_stack_xl import NourivexLoraStackXL
@@ -5,6 +6,7 @@ from .prompt_forge_xl import NourivexPromptForgeXL
 
 
 NODE_CLASS_MAPPINGS = {
+    "Nourivex Checkpoint Hub XL": NourivexCheckpointHubXL,
     "Nourivex Prompt Forge XL": NourivexPromptForgeXL,
     "Nourivex LoRA Stack XL": NourivexLoraStackXL,
     "Nourivex Detailer Prompt XL": NourivexDetailerPromptXL,
@@ -12,6 +14,7 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "Nourivex Checkpoint Hub XL": "Nourivex Checkpoint Hub XL",
     "Nourivex Prompt Forge XL": "Nourivex Prompt Forge XL",
     "Nourivex LoRA Stack XL": "Nourivex LoRA Stack XL",
     "Nourivex Detailer Prompt XL": "Nourivex Detailer Prompt XL",
@@ -22,6 +25,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
 __all__ = [
     "NODE_CLASS_MAPPINGS",
     "NODE_DISPLAY_NAME_MAPPINGS",
+    "NourivexCheckpointHubXL",
     "NourivexPromptForgeXL",
     "NourivexLoraStackXL",
     "NourivexDetailerPromptXL",
