@@ -1,0 +1,149 @@
+# Nour_Comfy Pack (Modular)
+
+Pack custom node SDXL untuk ComfyUI dengan arsitektur modular (bukan single script), supaya lebih mudah di-maintain, di-scale, dan aman untuk workflow production.
+
+## Struktur Folder
+
+```text
+Nour_Comfy/
+├─ __init__.py
+├─ nour_comfy.py                # compatibility shim (legacy import tetap jalan)
+├─ nodes/
+│  ├─ __init__.py               # registrasi NODE_CLASS_MAPPINGS
+│  ├─ prompt_forge_xl.py
+│  ├─ lora_stack_xl.py
+│  └─ detailer_prompt_xl.py
+└─ shared/
+   ├─ __init__.py
+   ├─ comfy_compat.py           # fallback safe untuk environment non-Comfy
+   └─ text_utils.py             # helper clean prompt + encode conditioning
+```
+
+## Node yang Tersedia
+
+### 1) Nourivex Prompt Forge XL
+**Type name (harus sama di workflow):** `Nourivex Prompt Forge XL`
+
+**Input utama**
+- `clip` (CLIP)
+- `character_prompt` (STRING)
+- `positive_base` (STRING)
+- `negative_base` (STRING)
+- `style_preset` (COMBO)
+- `example_prompt` (COMBO)
+- `size_preset` (COMBO)
+- `use_custom_size` (BOOLEAN)
+- `custom_width` (INT)
+- `custom_height` (INT)
+- `batch_size` (INT)
+
+**Output**
+- `positive` (CONDITIONING)
+- `negative` (CONDITIONING)
+- `latent` (LATENT)
+- `width` (INT)
+- `height` (INT)
+- `positive_text` (STRING)
+- `negative_text` (STRING)
+
+**Tips**
+- Size auto dibulatkan ke kelipatan 64 agar stabil untuk SDXL latent.
+- Gunakan `example_prompt` kalau `character_prompt` belum diisi detail.
+
+---
+
+### 2) Nourivex LoRA Stack XL
+**Type name (harus sama di workflow):** `Nourivex LoRA Stack XL`
+
+**Input utama**
+- `model` (MODEL)
+- `clip` (CLIP)
+- `sdxl_profile` (Balanced SDXL / Character Focus / Detail Boost)
+- Slot 1–6:
+  - `slotX_enabled` (BOOLEAN)
+  - `slotX_lora` (COMBO)
+  - `slotX_strength_model` (FLOAT)
+  - `slotX_strength_clip` (FLOAT)
+
+**Output**
+- `MODEL`
+- `CLIP`
+- `applied_loras` (STRING)
+
+**Tips**
+- Mulai dari 2–3 LoRA dulu agar lebih mudah tuning.
+- Range aman awal biasanya 0.2–0.8.
+- `applied_loras` dipakai untuk audit stack aktif saat generate.
+
+---
+
+### 3) Nourivex Detailer Prompt XL
+**Type name (harus sama di workflow):** `Nourivex Detailer Prompt XL`
+
+**Input utama**
+- `clip` (CLIP)
+- `base_positive` (STRING)
+- `base_negative` (STRING)
+- `face_style` (COMBO)
+- `body_style` (COMBO)
+- `extra_face` (STRING)
+- `extra_body` (STRING)
+
+**Output**
+- `face_positive` (CONDITIONING)
+- `face_negative` (CONDITIONING)
+- `body_positive` (CONDITIONING)
+- `body_negative` (CONDITIONING)
+- `face_prompt_text` (STRING)
+- `body_prompt_text` (STRING)
+
+**Tips**
+- Jalur `face_*` untuk detailer utama (wajah).
+- Jalur `body_*` opsional untuk pass tambahan area torso/body.
+
+---
+
+### 4) Image Scale To Total Pixels (SDXL Safe)
+**Type name (harus sama di workflow):** `Image Scale To Total Pixels (SDXL Safe)`
+
+Node ini sudah built-in di pack `Nour_Comfy`, jadi tidak perlu install pack pihak ketiga hanya untuk scaling berdasarkan total megapixels.
+
+**Input utama**
+- `image` (IMAGE)
+- `upscale_method` (COMBO: nearest-exact / bilinear / bicubic / area / lanczos)
+- `total_megapixels` (FLOAT)
+
+**Output**
+- `IMAGE`
+
+**Tips**
+- Untuk tahap polishing SDXL, nilai awal aman di sekitar `1.0 - 1.5 MP`.
+- Method `lanczos` jadi default untuk menjaga detail tetap tajam.
+
+## Kompatibilitas & Migrasi
+
+- **Node type names tidak diubah**, jadi workflow lama tetap kompatibel.
+- `nour_comfy.py` tetap ada sebagai **compatibility shim** untuk import lama.
+- Registrasi utama sekarang ada di `nodes/__init__.py`.
+
+## Workflow yang Disarankan
+
+Gunakan workflow: `user/default/workflows/Workflow_V1.json` (sudah disinkronkan untuk versi modular pack).
+
+Catatan: default workflow sudah diset **tanpa LoRA Nuwa-BaseMesh** karena ada bug pada beberapa skenario detailer.
+
+## Install / Update
+
+1. Simpan folder ini di:
+   - `ComfyUI/custom_nodes/Nour_Comfy`
+2. Restart ComfyUI.
+3. Jika node belum muncul:
+   - hard refresh browser ComfyUI
+   - cek console startup apakah folder `Nour_Comfy` terdeteksi
+
+## Best Practice Pack
+
+- Pisahkan logic node per file (`nodes/*`) agar clean architecture.
+- Taruh utility reusable di `shared/*`.
+- Pertahankan `NODE_CLASS_MAPPINGS` stabil untuk backward-compat.
+- Setiap update input/output node, **wajib update README** agar workflow user tetap sinkron.
