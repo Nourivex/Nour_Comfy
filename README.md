@@ -12,7 +12,13 @@ Nour_Comfy/
 │  ├─ __init__.py               # registrasi NODE_CLASS_MAPPINGS
 │  ├─ prompt_forge_xl.py
 │  ├─ lora_stack_xl.py
-│  └─ detailer_prompt_xl.py
+│  ├─ detailer_prompt_xl.py
+│  ├─ image_scale_total_pixels.py
+│  ├─ checkpoint_hub_xl.py
+│  └─ image_route_toggle.py
+├─ workflows/
+│  ├─ Workflow_V1.json
+│  └─ Workflow_V2_Anime_FaceRef.json
 └─ shared/
    ├─ __init__.py
    ├─ comfy_compat.py           # fallback safe untuk environment non-Comfy
@@ -177,6 +183,25 @@ Catatan: default workflow sudah diset **tanpa LoRA Nuwa-BaseMesh** karena ada bu
 Catatan tambahan: jalur **body detailer Tahap 3** di workflow default sekarang dinonaktifkan agar pipeline lebih stabil.
 Catatan tambahan 2: **FaceDetailer** dilepas dari workflow default; alur default sekarang decode → `4x-UltraSharpV2` → preview.
 Catatan tambahan 3: upscale sekarang **opsional** lewat `Nourivex Image Route Toggle` (default: OFF untuk preview cepat).
+
+### Workflow V2 (Anime + Face Reference)
+
+Workflow: `user/default/workflows/Workflow_V2_Anime_FaceRef.json`
+
+Fokus V2:
+- Gaya **anime Japan** dengan checkpoint `animagineXLV31_v31.safetensors`.
+- Konsistensi wajah karakter via jalur **IPAdapter FaceID**.
+- Tetap memakai toggle upscale agar iterasi cepat/final render bisa dipilih.
+
+Cara pakai V2:
+1. Upload gambar referensi wajah di node `LoadImage` (Face Reference).
+2. Jalankan workflow dengan `weight` FaceID awal di `1.0`.
+3. Naikkan bertahap ke `1.1 - 1.3` bila kemiripan wajah belum cukup.
+4. Jika hasil terlalu kaku/overfit, turunkan `weight` atau `lora_strength` pada loader FaceID.
+
+Troubleshooting V2:
+- Jika muncul error `No link found in parent graph for id [7] slot [0] model`, berarti input `model` di `KSampler` mengarah ke link lama.
+- Perbaikan default pada pack ini: `KSampler.model` wajib terhubung ke output model dari `IPAdapterFaceID` (link id `43` di workflow V2 saat ini).
 
 ## Install / Update
 
