@@ -131,6 +131,7 @@ Node ini sudah built-in di pack `Nour_Comfy`, jadi tidak perlu install pack piha
 Gunakan workflow: `user/default/workflows/Workflow_V1.json` (sudah disinkronkan untuk versi modular pack).
 
 Catatan: default workflow sudah diset **tanpa LoRA Nuwa-BaseMesh** karena ada bug pada beberapa skenario detailer.
+Catatan tambahan: jalur **body detailer Tahap 3** di workflow default sekarang dinonaktifkan agar pipeline lebih stabil.
 
 ## Install / Update
 
