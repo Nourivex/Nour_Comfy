@@ -3,6 +3,7 @@ from .nodes import (
     NODE_DISPLAY_NAME_MAPPINGS,
     NourivexCheckpointHubXL,
     NourivexDetailerPromptXL,
+    NourivexImageRouteToggle,
     NourivexImageScaleToTotalPixels,
     NourivexLoraStackXL,
     NourivexPromptForgeXL,
@@ -10,6 +11,7 @@ from .nodes import (
 
 __all__ = [
     "NourivexCheckpointHubXL",
+    "NourivexImageRouteToggle",
     "NourivexPromptForgeXL",
     "NourivexLoraStackXL",
     "NourivexDetailerPromptXL",

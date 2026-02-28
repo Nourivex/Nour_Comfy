@@ -142,6 +142,27 @@ Node ini sudah built-in di pack `Nour_Comfy`, jadi tidak perlu install pack piha
 - Untuk tahap polishing SDXL, nilai awal aman di sekitar `1.0 - 1.5 MP`.
 - Method `lanczos` jadi default untuk menjaga detail tetap tajam.
 
+---
+
+### 5) Nourivex Image Route Toggle
+**Type name (harus sama di workflow):** `Nourivex Image Route Toggle`
+
+Node utility untuk memilih output image final secara opsional:
+- langsung dari decode (tanpa upscale), atau
+- dari jalur upscale.
+
+**Input utama**
+- `image_base` (IMAGE)
+- `image_upscaled` (IMAGE)
+- `use_upscale` (BOOLEAN)
+
+**Output**
+- `IMAGE`
+
+**Tips**
+- `use_upscale = false` untuk preview cepat.
+- `use_upscale = true` untuk output final lebih tajam.
+
 ## Kompatibilitas & Migrasi
 
 - **Node type names tidak diubah**, jadi workflow lama tetap kompatibel.
@@ -155,6 +176,7 @@ Gunakan workflow: `user/default/workflows/Workflow_V1.json` (sudah disinkronkan 
 Catatan: default workflow sudah diset **tanpa LoRA Nuwa-BaseMesh** karena ada bug pada beberapa skenario detailer.
 Catatan tambahan: jalur **body detailer Tahap 3** di workflow default sekarang dinonaktifkan agar pipeline lebih stabil.
 Catatan tambahan 2: **FaceDetailer** dilepas dari workflow default; alur default sekarang decode → `4x-UltraSharpV2` → preview.
+Catatan tambahan 3: upscale sekarang **opsional** lewat `Nourivex Image Route Toggle` (default: OFF untuk preview cepat).
 
 ## Install / Update
 
