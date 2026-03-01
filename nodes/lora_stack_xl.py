@@ -41,6 +41,25 @@ class NourivexLoraStackXL:
                 "slot6_lora": (lora_choices, {"default": "None"}),
                 "slot6_strength_model": ("FLOAT", {"default": 0.15, "min": -4.0, "max": 4.0, "step": 0.05}),
                 "slot6_strength_clip": ("FLOAT", {"default": 0.15, "min": -4.0, "max": 4.0, "step": 0.05}),
+                "engine_profile": (
+                    [
+                        "Auto",
+                        "SDXL",
+                        "FLUX",
+                    ],
+                    {"default": "Auto"},
+                ),
+                "flux_clip_strength_multiplier": (
+                    "FLOAT",
+                    {"default": 0.0, "min": -2.0, "max": 2.0, "step": 0.05},
+                ),
+                "flux_name_hint": (
+                    "STRING",
+                    {
+                        "default": "flux,flux2,klein,dev,schnell",
+                        "multiline": False,
+                    },
+                ),
             }
         }
 
@@ -54,6 +73,31 @@ class NourivexLoraStackXL:
         "Character Focus": (1.1, 1.05),
         "Detail Boost": (1.15, 0.95),
     }
+
+    @staticmethod
+    def _parse_flux_tokens(flux_name_hint):
+        if not flux_name_hint:
+            return ("flux", "flux2", "klein", "dev", "schnell")
+
+        tokens = [token.strip().lower() for token in str(flux_name_hint).split(",") if token.strip()]
+        return tuple(tokens) if tokens else ("flux", "flux2", "klein", "dev", "schnell")
+
+    @classmethod
+    def _is_flux_lora_name(cls, lora_name, flux_tokens):
+        lower_name = str(lora_name).lower()
+        return any(token in lower_name for token in flux_tokens)
+
+    @classmethod
+    def _resolve_engine_mode(cls, engine_profile, slots, flux_tokens):
+        if engine_profile in ("SDXL", "FLUX"):
+            return engine_profile
+
+        for _, enabled, lora_name, strength_model, strength_clip in slots:
+            if not cls._is_valid_slot(enabled, lora_name, strength_model, strength_clip):
+                continue
+            if cls._is_flux_lora_name(lora_name, flux_tokens):
+                return "FLUX"
+        return "SDXL"
 
     @staticmethod
     def _is_valid_slot(enabled, lora_name, strength_model, strength_clip):
@@ -88,8 +132,10 @@ class NourivexLoraStackXL:
         slot6_lora,
         slot6_strength_model,
         slot6_strength_clip,
+        engine_profile,
+        flux_clip_strength_multiplier,
+        flux_name_hint,
     ):
-        model_scale, clip_scale = self._PROFILE_SCALE.get(sdxl_profile, (1.0, 1.0))
         loader = LoraLoader()
 
         slots = [
@@ -101,6 +147,14 @@ class NourivexLoraStackXL:
             (6, slot6_enabled, slot6_lora, slot6_strength_model, slot6_strength_clip),
         ]
 
+        flux_tokens = self._parse_flux_tokens(flux_name_hint)
+        engine_mode = self._resolve_engine_mode(engine_profile, slots, flux_tokens)
+
+        if engine_mode == "FLUX":
+            model_scale, clip_scale = 1.0, float(flux_clip_strength_multiplier)
+        else:
+            model_scale, clip_scale = self._PROFILE_SCALE.get(sdxl_profile, (1.0, 1.0))
+
         applied = []
         current_model = model
         current_clip = clip
@@ -110,7 +164,14 @@ class NourivexLoraStackXL:
                 continue
 
             final_strength_model = float(strength_model) * model_scale
-            final_strength_clip = float(strength_clip) * clip_scale
+
+            if engine_mode == "FLUX":
+                if self._is_flux_lora_name(lora_name, flux_tokens):
+                    final_strength_clip = float(strength_clip) * clip_scale
+                else:
+                    final_strength_clip = float(strength_clip)
+            else:
+                final_strength_clip = float(strength_clip) * clip_scale
 
             current_model, current_clip = loader.load_lora(
                 current_model,
@@ -123,5 +184,6 @@ class NourivexLoraStackXL:
                 f"S{slot_id}:{lora_name} (m={final_strength_model:.2f}, c={final_strength_clip:.2f})"
             )
 
-        applied_text = " | ".join(applied) if applied else "No LoRA applied"
+        mode_tag = f"mode={engine_mode}"
+        applied_text = f"{mode_tag} | " + (" | ".join(applied) if applied else "No LoRA applied")
         return (current_model, current_clip, applied_text)

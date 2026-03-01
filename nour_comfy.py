@@ -3,10 +3,15 @@ from .nodes import (
     NODE_DISPLAY_NAME_MAPPINGS,
     NourivexCheckpointHubXL,
     NourivexDetailerPromptXL,
+    NourivexImageUpscaleWithModel,
+    NourivexLatentRouteToggle,
     NourivexImageRouteToggle,
     NourivexImageScaleToTotalPixels,
+    NourivexLoadImage,
     NourivexLoraStackXL,
+    NourivexPreviewImage,
     NourivexPromptForgeXL,
+    NourivexUpscaleModelLoader,
 )
 
 __all__ = [
@@ -16,6 +21,11 @@ __all__ = [
     "NourivexLoraStackXL",
     "NourivexDetailerPromptXL",
     "NourivexImageScaleToTotalPixels",
+    "NourivexLoadImage",
+    "NourivexPreviewImage",
+    "NourivexUpscaleModelLoader",
+    "NourivexImageUpscaleWithModel",
+    "NourivexLatentRouteToggle",
     "NODE_CLASS_MAPPINGS",
     "NODE_DISPLAY_NAME_MAPPINGS",
 ]

@@ -15,8 +15,11 @@ Nour_Comfy/
 │  ├─ detailer_prompt_xl.py
 │  ├─ image_scale_total_pixels.py
 │  ├─ checkpoint_hub_xl.py
-│  └─ image_route_toggle.py
+│  ├─ image_route_toggle.py
+│  ├─ latent_route_toggle.py
+│  └─ io_bridge_nodes.py
 ├─ workflows/
+│  ├─ Flux_Klein_Workflow.json
 │  ├─ Workflow_V1.json
 │  └─ Workflow_V2_Anime_FaceRef.json
 └─ shared/
@@ -87,6 +90,9 @@ Node checkpoint modern untuk loader model SDXL agar pemilihan checkpoint lebih a
 - `model` (MODEL)
 - `clip` (CLIP)
 - `sdxl_profile` (Balanced SDXL / Character Focus / Detail Boost)
+- `engine_profile` (Auto / SDXL / FLUX)
+- `flux_clip_strength_multiplier` (FLOAT, default `0.0`)
+- `flux_name_hint` (STRING token deteksi LoRA Flux)
 - Slot 1–6:
   - `slotX_enabled` (BOOLEAN)
   - `slotX_lora` (COMBO)
@@ -102,6 +108,7 @@ Node checkpoint modern untuk loader model SDXL agar pemilihan checkpoint lebih a
 - Mulai dari 2–3 LoRA dulu agar lebih mudah tuning.
 - Range aman awal biasanya 0.2–0.8.
 - `applied_loras` dipakai untuk audit stack aktif saat generate.
+- Untuk LoRA Flux terbaru, set `engine_profile = FLUX` agar perilaku strength lebih aman (default clip multiplier `0.0`).
 
 ---
 
@@ -169,6 +176,75 @@ Node utility untuk memilih output image final secara opsional:
 - `use_upscale = false` untuk preview cepat.
 - `use_upscale = true` untuk output final lebih tajam.
 
+---
+
+### 6) Nourivex Load Image
+**Type name:** `Nourivex Load Image`
+
+Wrapper custom untuk node loader gambar agar workflow konsisten full memakai node pack Nour_Comfy.
+
+**Input utama**
+- `image` (COMBO + upload)
+
+**Output**
+- `IMAGE`
+- `MASK`
+
+---
+
+### 7) Nourivex Preview Image
+**Type name:** `Nourivex Preview Image`
+
+Wrapper custom untuk preview image. Node ini tetap menampilkan preview dan sekaligus passthrough `IMAGE` untuk chain workflow.
+
+**Input utama**
+- `images` (IMAGE)
+
+**Output**
+- `IMAGE`
+
+---
+
+### 8) Nourivex Upscale Model Loader
+**Type name:** `Nourivex Upscale Model Loader`
+
+Wrapper custom untuk memilih model upscale.
+
+**Input utama**
+- `model_name` (COMBO)
+
+**Output**
+- `UPSCALE_MODEL`
+
+---
+
+### 9) Nourivex Image Upscale With Model
+**Type name:** `Nourivex Image Upscale With Model`
+
+Wrapper custom untuk proses upscale image menggunakan model upscale.
+
+**Input utama**
+- `upscale_model` (UPSCALE_MODEL)
+- `image` (IMAGE)
+
+**Output**
+- `IMAGE`
+
+---
+
+### 10) Nourivex Latent Route Toggle
+**Type name:** `Nourivex Latent Route Toggle`
+
+Node utility untuk memilih latent final dari dua jalur input (T2I vs I2I/Inpaint) sebelum masuk sampler.
+
+**Input utama**
+- `latent_a` (LATENT)
+- `latent_b` (LATENT)
+- `use_latent_b` (BOOLEAN)
+
+**Output**
+- `LATENT`
+
 ## Kompatibilitas & Migrasi
 
 - **Node type names tidak diubah**, jadi workflow lama tetap kompatibel.
@@ -202,6 +278,57 @@ Cara pakai V2:
 Troubleshooting V2:
 - Jika muncul error `No link found in parent graph for id [7] slot [0] model`, berarti input `model` di `KSampler` mengarah ke link lama.
 - Perbaikan default pada pack ini: `KSampler.model` wajib terhubung ke output model dari `IPAdapterFaceID` (link id `43` di workflow V2 saat ini).
+
+### Workflow Flux Klein (Text/Image Hybrid + Route Toggle)
+
+Workflow: `user/default/workflows/Flux_Klein_Workflow.json`
+
+Fokus Flux Klein:
+- Hybrid input **Text-to-Image** + **Image-to-Image/Edit** dalam satu graph.
+- Loader model via `Nourivex Checkpoint Hub XL` untuk checkpoint Flux Klein (`auto_pick_sdxl = false`).
+- Prompt text dari `Nourivex Prompt Forge XL` diproses dengan `CLIPTextEncodeFlux` + `FluxGuidance` (`3.5`).
+- Jalur I/O + preview + upscale menggunakan node custom: `Nourivex Load Image`, `Nourivex Preview Image`, `Nourivex Upscale Model Loader`, `Nourivex Image Upscale With Model`, dan route akhir `Nourivex Image Route Toggle`.
+
+Arsitektur zona:
+1. **Zona Input (The Switch)**
+   - Jalur A (T2I): `Nourivex Prompt Forge XL` → latent ke `Nourivex Latent Route Toggle`.
+   - Jalur B (I2I): `Nourivex Load Image` → `VAEEncode` → latent ke `Nourivex Latent Route Toggle`.
+   - Bridge inpaint disiapkan via `InpaintModelConditioning` (aktifkan dengan rewire latent ke switch sesuai kebutuhan edit area).
+
+2. **Zona Mesin (Flux Engine)**
+   - Loader: `Nourivex Checkpoint Hub XL` → (opsional) `Nourivex LoRA Stack XL`.
+   - Pada `Nourivex LoRA Stack XL`, gunakan `engine_profile = FLUX` untuk stack LoRA Flux terbaru.
+   - Conditioning: `CLIPTextEncodeFlux` (positive + negative), lalu positive lewat `FluxGuidance`.
+   - Sampler: `KSampler` dengan set wajib:
+     - `steps`: `4 - 8`
+     - `cfg`: `1.0`
+     - `sampler_name`: `euler`
+     - `scheduler`: `simple`
+
+3. **Zona Perjalanan (Preview & Upscale)**
+    - `VAEDecodeTiled` → `Nourivex Preview Image` (hasil mentah).
+   - `Image Scale To Total Pixels (SDXL Safe)` di `1.5 MP`.
+   - Route upscale:
+     - base: langsung dari output image scale
+       - upscaled: lewat `Nourivex Image Upscale With Model`
+   - Seleksi final pakai `Nourivex Image Route Toggle`.
+
+4. **Zona Akhir**
+   - Output dari `Nourivex Image Route Toggle` ke `Nourivex Preview Image` final (atau ganti ke `SaveImage` kalau ingin langsung simpan).
+
+Quick Manual Switch (sebelum run):
+- **Text-to-Image mode**: `Nourivex Latent Route Toggle.use_latent_b = false`
+- **Image-to-Image/Edit mode**: `Nourivex Latent Route Toggle.use_latent_b = true`
+- **Preview cepat (tanpa upscale model)**: `Nourivex Image Route Toggle.use_upscale = false`
+- **Final render (dengan upscale model)**: `Nourivex Image Route Toggle.use_upscale = true`
+- **Flux LoRA terbaru**: di `Nourivex LoRA Stack XL` set `engine_profile = FLUX`
+
+Catatan kompatibilitas Flux:
+- Workflow default Flux Klein sekarang tidak lagi bergantung pada `ImpactLatentSwitch`, karena sudah memakai node internal `Nourivex Latent Route Toggle`.
+- Jika CLIP Flux di environment kamu memakai varian node berbeda, mapping ulang node encode ke varian Flux yang tersedia tanpa mengubah alur utama.
+
+Troubleshooting I/O bridge:
+- Jika sempat muncul error `Nourivex Load Image requires ComfyUI runtime`, update pack ini lalu restart ComfyUI (wrapper sekarang resolve node core lebih robust per module).
 
 ## Install / Update
 
